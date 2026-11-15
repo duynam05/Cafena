@@ -1,0 +1,321 @@
+{
+  "info": {
+    "_postman_id": "cafena-review-collection-v1",
+    "name": "Cafena Coffee - 9. Review & Rating Management",
+    "description": "Bộ sưu tập kiểm thử toàn diện Chức năng 9: Đánh giá sản phẩm (Gửi đánh giá 1-5 sao, Viết nhận xét, Kiểm tra đã mua COMPLETED, Chống đánh giá trùng lặp, Lấy danh sách đánh giá, Tính điểm trung bình & phân bố sao, Sửa/Xóa & Phản hồi của Admin).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "customerToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "orderNumber",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "reviewId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "0a. Đăng nhập Khách hàng lấy Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "    const res = pm.response.json();",
+              "    if (res.data && res.data.accessToken) {",
+              "        pm.collectionVariables.set('customerToken', res.data.accessToken);",
+              "    }",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"customer@cafena.vn\",\n  \"password\": \"customer123\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": ["{{baseUrl}}"],
+          "path": ["auth", "login"]
+        }
+      }
+    },
+    {
+      "name": "0b. Đăng nhập Admin lấy Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "    const res = pm.response.json();",
+              "    if (res.data && res.data.accessToken) {",
+              "        pm.collectionVariables.set('adminToken', res.data.accessToken);",
+              "    }",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"admin@cafena.vn\",\n  \"password\": \"admin123\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": ["{{baseUrl}}"],
+          "path": ["auth", "login"]
+        }
+      }
+    },
+    {
+      "name": "1a. [Chuẩn bị] Thêm sản phẩm CF-0001 vào giỏ hàng",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productId\": \"CF-0001\",\n  \"quantity\": 1\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/cart",
+          "host": ["{{baseUrl}}"],
+          "path": ["cart"]
+        }
+      }
+    },
+    {
+      "name": "1b. [Chuẩn bị] Đặt đơn mua CF-0001",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 201) {",
+              "    const res = pm.response.json();",
+              "    if (res.data && res.data.order) {",
+              "        pm.collectionVariables.set('orderNumber', res.data.order.orderNumber);",
+              "    }",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"recipientName\": \"Khách Hàng Đánh Giá\",\n  \"recipientPhone\": \"0912345678\",\n  \"shippingAddress\": \"Hà Nội\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/orders/checkout",
+          "host": ["{{baseUrl}}"],
+          "path": ["orders", "checkout"]
+        }
+      }
+    },
+    {
+      "name": "1c. [Chuẩn bị] Admin chuyển đơn sang COMPLETED (Giao thành công)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"COMPLETED\",\n  \"note\": \"Đã giao thành công để mở khóa quyền đánh giá sản phẩm\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/orders/admin/{{orderNumber}}/status",
+          "host": ["{{baseUrl}}"],
+          "path": ["orders", "admin", "{{orderNumber}}", "status"]
+        }
+      }
+    },
+    {
+      "name": "2. Kiểm tra điều kiện đã mua sản phẩm chưa (Check Eligibility)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/reviews/eligibility/CF-0001",
+          "host": ["{{baseUrl}}"],
+          "path": ["reviews", "eligibility", "CF-0001"]
+        }
+      }
+    },
+    {
+      "name": "3. Gửi đánh giá sản phẩm (1-5 sao & Nhận xét)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 201) {",
+              "    const res = pm.response.json();",
+              "    if (res.data && res.data.review) {",
+              "        pm.collectionVariables.set('reviewId', res.data.review.id);",
+              "    }",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productId\": \"CF-0001\",\n  \"rating\": 5,\n  \"comment\": \"Hạt Arabica Cầu Đất rất thơm, vị chua thanh tinh tế và hậu vị ngọt sâu lắng!\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/reviews",
+          "host": ["{{baseUrl}}"],
+          "path": ["reviews"]
+        }
+      }
+    },
+    {
+      "name": "4. [Test Trùng lặp] Gửi đánh giá lần 2 cho cùng sản phẩm (409 Conflict)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productId\": \"CF-0001\",\n  \"rating\": 4,\n  \"comment\": \"Thử gửi đánh giá trùng lặp\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/reviews",
+          "host": ["{{baseUrl}}"],
+          "path": ["reviews"]
+        }
+      }
+    },
+    {
+      "name": "5. Lấy danh sách đánh giá & Điểm trung bình của sản phẩm",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/reviews/product/CF-0001?page=1&limit=10&sortBy=newest",
+          "host": ["{{baseUrl}}"],
+          "path": ["reviews", "product", "CF-0001"],
+          "query": [
+            { "key": "page", "value": "1" },
+            { "key": "limit", "value": "10" },
+            { "key": "sortBy", "value": "newest" },
+            { "key": "rating", "value": "5", "disabled": true }
+          ]
+        }
+      }
+    },
+    {
+      "name": "6. Sửa đánh giá của bản thân & Tự động tính lại điểm TB",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"rating\": 4,\n  \"comment\": \"Điều chỉnh xuống 4 sao vì giao hàng hơi lâu chút, nhưng cà phê vẫn rất tuyệt!\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/reviews/{{reviewId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["reviews", "{{reviewId}}"]
+        }
+      }
+    },
+    {
+      "name": "7. [Admin] Phản hồi đánh giá của khách hàng",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"adminReply\": \"Cafena cảm ơn bạn đã tin tưởng thưởng thức! Chúng mình sẽ cải thiện tốc độ đóng gói giao hàng nhanh hơn nữa.\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/reviews/admin/{{reviewId}}/reply",
+          "host": ["{{baseUrl}}"],
+          "path": ["reviews", "admin", "{{reviewId}}", "reply"]
+        }
+      }
+    },
+    {
+      "name": "8. [Admin] Ẩn hoặc Hiện đánh giá",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/reviews/admin/{{reviewId}}/status?isApproved=true",
+          "host": ["{{baseUrl}}"],
+          "path": ["reviews", "admin", "{{reviewId}}", "status"],
+          "query": [{ "key": "isApproved", "value": "true" }]
+        }
+      }
+    },
+    {
+      "name": "9. Xóa đánh giá & Tự động tính lại điểm TB",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/reviews/{{reviewId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["reviews", "{{reviewId}}"]
+        }
+      }
+    }
+  ]
+}

@@ -21,5 +21,17 @@ export const configuration = () => ({
   ai: {
     serviceUrl: process.env.AI_SERVICE_URL || 'http://127.0.0.1:8000',
   },
+  vnpay: {
+    tmnCode: process.env.VNP_TMN_CODE || 'CAFENA_SANDBOX_TMN',
+    hashSecret: process.env.VNP_HASH_SECRET || 'CAFENA_SUPER_SECRET_VNPAY_HASH_KEY_2026',
+    url: process.env.VNP_URL || 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html',
+    returnUrl: process.env.VNP_RETURN_URL || 'http://localhost:4000/api/v1/payments/vnpay/callback',
+  },
+  bank: {
+    bankId: process.env.BANK_ID || 'MB',
+    bankName: process.env.BANK_NAME || 'Ngân hàng TMCP Quân Đội (MB Bank)',
+    accountNo: process.env.BANK_ACCOUNT_NO || '090123456789',
+    accountName: process.env.BANK_ACCOUNT_NAME || 'CAFENA COFFEE VIETNAM',
+  },
 });
 

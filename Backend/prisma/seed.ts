@@ -1,4 +1,4 @@
-import { PrismaClient, Role } from '@prisma/client';
+import { PrismaClient, Role, DiscountType, VoucherTargetType } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
@@ -235,6 +235,108 @@ async function main() {
   }
 
   console.log(`Đã khởi tạo thành công ${sampleProducts.length} sản phẩm mẫu!`);
+
+  // 4. Tạo mã giảm giá (Voucher) mẫu với đa dạng đối tượng áp dụng
+  const sampleVouchers = [
+    {
+      code: 'CAFENA20',
+      description: 'Giảm 20% giá trị đơn hàng (tối đa 100.000đ) cho tất cả khách hàng',
+      discountType: DiscountType.PERCENTAGE,
+      discountValue: 20,
+      maxDiscountAmount: 100000,
+      minOrderAmount: 100000,
+      usageLimit: 1000,
+      maxUsagePerUser: 2,
+      targetType: VoucherTargetType.ALL,
+      targetUserIds: [],
+      targetCategoryIds: [],
+      targetProductIds: [],
+      isActive: true,
+    },
+    {
+      code: 'FREESHIP',
+      description: 'Miễn phí vận chuyển toàn quốc (tối đa 30.000đ)',
+      discountType: DiscountType.FREE_SHIPPING,
+      discountValue: 30000,
+      maxDiscountAmount: 30000,
+      minOrderAmount: 0,
+      usageLimit: 1000,
+      maxUsagePerUser: 5,
+      targetType: VoucherTargetType.ALL,
+      targetUserIds: [],
+      targetCategoryIds: [],
+      targetProductIds: [],
+      isActive: true,
+    },
+    {
+      code: 'CAFENA50K',
+      description: 'Giảm ngay 50.000đ cho đơn hàng từ 300.000đ trở lên',
+      discountType: DiscountType.FIXED_AMOUNT,
+      discountValue: 50000,
+      maxDiscountAmount: 50000,
+      minOrderAmount: 300000,
+      usageLimit: 500,
+      maxUsagePerUser: 1,
+      targetType: VoucherTargetType.ALL,
+      targetUserIds: [],
+      targetCategoryIds: [],
+      targetProductIds: [],
+      isActive: true,
+    },
+    {
+      code: 'WELCOME30',
+      description: 'Giảm 30.000đ dành riêng cho Khách hàng mới đặt đơn đầu tiên (từ 100.000đ)',
+      discountType: DiscountType.FIXED_AMOUNT,
+      discountValue: 30000,
+      maxDiscountAmount: 30000,
+      minOrderAmount: 100000,
+      usageLimit: 1000,
+      maxUsagePerUser: 1,
+      targetType: VoucherTargetType.NEW_CUSTOMER,
+      targetUserIds: [],
+      targetCategoryIds: [],
+      targetProductIds: [],
+      isActive: true,
+    },
+    {
+      code: 'ARABICA15',
+      description: 'Giảm 15% dành riêng cho các sản phẩm thuộc danh mục Cà phê Arabica',
+      discountType: DiscountType.PERCENTAGE,
+      discountValue: 15,
+      maxDiscountAmount: 80000,
+      minOrderAmount: 100000,
+      usageLimit: 500,
+      maxUsagePerUser: 2,
+      targetType: VoucherTargetType.SPECIFIC_CATEGORIES,
+      targetUserIds: [],
+      targetCategoryIds: [catArabica.id],
+      targetProductIds: [],
+      isActive: true,
+    },
+  ];
+
+  for (const v of sampleVouchers) {
+    await prisma.voucher.upsert({
+      where: { code: v.code },
+      update: {
+        description: v.description,
+        discountType: v.discountType,
+        discountValue: v.discountValue,
+        maxDiscountAmount: v.maxDiscountAmount,
+        minOrderAmount: v.minOrderAmount,
+        usageLimit: v.usageLimit,
+        maxUsagePerUser: v.maxUsagePerUser,
+        targetType: v.targetType,
+        targetUserIds: v.targetUserIds,
+        targetCategoryIds: v.targetCategoryIds,
+        targetProductIds: v.targetProductIds,
+        isActive: v.isActive,
+      },
+      create: v,
+    });
+  }
+
+  console.log(`Đã khởi tạo thành công ${sampleVouchers.length} mã giảm giá mẫu (CAFENA20, FREESHIP, CAFENA50K, WELCOME30, ARABICA15)!`);
   console.log('--- Hoàn tất Seeding ---');
 }
 

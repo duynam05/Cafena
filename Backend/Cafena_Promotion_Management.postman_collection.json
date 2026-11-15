@@ -1,0 +1,321 @@
+{
+  "info": {
+    "_postman_id": "cafena-promotion-collection-v1",
+    "name": "Cafena Coffee - 8. Promotion & Voucher Management",
+    "description": "Bộ sưu tập kiểm thử toàn diện Chức năng 8: Khuyến mãi và Mã giảm giá (Danh sách đang hoạt động, Kiểm tra mã hợp lệ, Thời gian áp dụng, Giá trị đơn tối thiểu, Giới hạn hệ thống & cá nhân, Đa đối tượng, Tính số tiền giảm, Áp dụng vào đơn hàng, Lưu lịch sử dùng mã & CRUD Admin).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "customerToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "voucherId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "orderNumber",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "0a. Đăng nhập Khách hàng lấy Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "    const res = pm.response.json();",
+              "    if (res.data && res.data.accessToken) {",
+              "        pm.collectionVariables.set('customerToken', res.data.accessToken);",
+              "    }",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"customer@cafena.vn\",\n  \"password\": \"customer123\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": ["{{baseUrl}}"],
+          "path": ["auth", "login"]
+        }
+      }
+    },
+    {
+      "name": "0b. Đăng nhập Admin lấy Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "    const res = pm.response.json();",
+              "    if (res.data && res.data.accessToken) {",
+              "        pm.collectionVariables.set('adminToken', res.data.accessToken);",
+              "    }",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"admin@cafena.vn\",\n  \"password\": \"admin123\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": ["{{baseUrl}}"],
+          "path": ["auth", "login"]
+        }
+      }
+    },
+    {
+      "name": "1. Lấy danh sách mã giảm giá đang hoạt động (Public)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/promotions/active",
+          "host": ["{{baseUrl}}"],
+          "path": ["promotions", "active"]
+        }
+      }
+    },
+    {
+      "name": "2. Lấy mã giảm giá kèm điều kiện khả dụng cho bản thân",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/promotions/eligible",
+          "host": ["{{baseUrl}}"],
+          "path": ["promotions", "eligible"]
+        }
+      }
+    },
+    {
+      "name": "3. Thêm sản phẩm Arabica (CF-0001) vào giỏ hàng",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productId\": \"CF-0001\",\n  \"quantity\": 2\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/cart",
+          "host": ["{{baseUrl}}"],
+          "path": ["cart"]
+        }
+      }
+    },
+    {
+      "name": "4. Kiểm tra mã giảm giá với giỏ hàng & Tính tiền giảm (Validate)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"ARABICA15\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/promotions/validate",
+          "host": ["{{baseUrl}}"],
+          "path": ["promotions", "validate"]
+        }
+      }
+    },
+    {
+      "name": "5. Đặt đơn hàng không dùng mã trước để test Apply sau",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 201) {",
+              "    const res = pm.response.json();",
+              "    if (res.data && res.data.order) {",
+              "        pm.collectionVariables.set('orderNumber', res.data.order.orderNumber);",
+              "    }",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"recipientName\": \"Nguyễn Văn Khuyến Mãi\",\n  \"recipientPhone\": \"0912345678\",\n  \"shippingAddress\": \"123 Đường Cà Phê, Hà Nội\",\n  \"paymentMethod\": \"COD\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/orders/checkout",
+          "host": ["{{baseUrl}}"],
+          "path": ["orders", "checkout"]
+        }
+      }
+    },
+    {
+      "name": "6. Áp dụng mã giảm giá vào đơn hàng đang chờ (Apply to Order)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"CAFENA20\",\n  \"orderIdOrNumber\": \"{{orderNumber}}\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/promotions/apply-to-order",
+          "host": ["{{baseUrl}}"],
+          "path": ["promotions", "apply-to-order"]
+        }
+      }
+    },
+    {
+      "name": "7. Xem lịch sử các mã giảm giá bản thân đã sử dụng",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/promotions/my-usages",
+          "host": ["{{baseUrl}}"],
+          "path": ["promotions", "my-usages"]
+        }
+      }
+    },
+    {
+      "name": "8. [Admin] Danh sách toàn bộ mã khuyến mãi",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/promotions/admin?page=1&limit=10",
+          "host": ["{{baseUrl}}"],
+          "path": ["promotions", "admin"],
+          "query": [
+            { "key": "page", "value": "1" },
+            { "key": "limit", "value": "10" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "9. [Admin] Tạo mã giảm giá mới (Create Promotion)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 201) {",
+              "    const res = pm.response.json();",
+              "    if (res.data && res.data.id) {",
+              "        pm.collectionVariables.set('voucherId', res.data.id);",
+              "    }",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"BLACKFRIDAY30\",\n  \"description\": \"Siêu khuyến mãi giảm 30% tối đa 150.000đ\",\n  \"discountType\": \"PERCENTAGE\",\n  \"discountValue\": 30,\n  \"maxDiscountAmount\": 150000,\n  \"minOrderAmount\": 200000,\n  \"usageLimit\": 200,\n  \"maxUsagePerUser\": 1,\n  \"targetType\": \"ALL\",\n  \"isActive\": true\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/promotions/admin",
+          "host": ["{{baseUrl}}"],
+          "path": ["promotions", "admin"]
+        }
+      }
+    },
+    {
+      "name": "10. [Admin] Bật/Tắt trạng thái mã giảm giá",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/promotions/admin/{{voucherId}}/status?isActive=false",
+          "host": ["{{baseUrl}}"],
+          "path": ["promotions", "admin", "{{voucherId}}", "status"],
+          "query": [{ "key": "isActive", "value": "false" }]
+        }
+      }
+    },
+    {
+      "name": "11. [Admin] Xem lịch sử ai đã dùng mã khuyến mãi",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/promotions/admin/{{voucherId}}/usages?page=1&limit=10",
+          "host": ["{{baseUrl}}"],
+          "path": ["promotions", "admin", "{{voucherId}}", "usages"],
+          "query": [
+            { "key": "page", "value": "1" },
+            { "key": "limit", "value": "10" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "12. [Admin] Xóa mã giảm giá an toàn",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/promotions/admin/{{voucherId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["promotions", "admin", "{{voucherId}}"]
+        }
+      }
+    }
+  ]
+}

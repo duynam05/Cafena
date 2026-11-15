@@ -25,14 +25,46 @@ enum OrderStatus {
 enum PaymentStatus {
   UNPAID
   PAID
+  FAILED
+  REFUND_PENDING
   REFUNDED
+}
+
+enum TransactionStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
+enum RefundStatus {
+  PENDING
+  APPROVED
+  COMPLETED
+  REJECTED
 }
 
 enum InventoryChangeType {
   IMPORT
   EXPORT
   ORDER_DEDUCT
+  ORDER_RESTORE
   ADJUSTMENT
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FIXED_AMOUNT
+  FREE_SHIPPING
+}
+
+enum VoucherTargetType {
+  ALL
+  NEW_CUSTOMER
+  SPECIFIC_USERS
+  SPECIFIC_CATEGORIES
+  SPECIFIC_PRODUCTS
 }
 
 model User {
@@ -60,6 +92,12 @@ model User {
   addresses            Address[]
   cart                 Cart?
   logs                 InventoryLog[]
+  orderStatusChanges   OrderStatusHistory[]
+  paymentTransactions  PaymentTransaction[]
+  refundRequests       RefundRequest[]
+  processedRefunds     RefundRequest[]      @relation("RefundProcessor")
+  voucherUsages        VoucherUsage[]
+  reviews              Review[]
 
   @@map("users")
 }
@@ -119,50 +157,119 @@ model Product {
   // AI Recommendation attributes
   roastLevel  String?  // Light, Medium, Dark, Medium-Dark
   flavorNotes String?  // e.g. "Chocolate, Fruity, Nutty, Floral, Caramel"
-  origin      String?  // Da Lat, Buon Ma Thuot, Cau Dat, Ethiopia...
-  isFeatured  Boolean  @default(false)
+  origin        String?  // Da Lat, Buon Ma Thuot, Cau Dat, Ethiopia...
+  isFeatured    Boolean  @default(false)
+  averageRating Float    @default(0)
+  reviewCount   Int      @default(0)
 
-  categoryId  String?
-  category    Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  categoryId    String?
+  category      Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
   orderItems    OrderItem[]
   cartItems     CartItem[]
   inventoryLogs InventoryLog[]
+  reviews       Review[]
 
   @@map("products")
 }
 
 model Order {
-  id              String        @id @default(uuid())
-  orderNumber     String        @unique
+  id              String               @id @default(uuid())
+  orderNumber     String               @unique
   userId          String
-  user            User          @relation(fields: [userId], references: [id])
-  status          OrderStatus   @default(PENDING)
-  paymentStatus   PaymentStatus @default(UNPAID)
-  paymentMethod   String        @default("COD") // COD, VNPAY, MOMO, BANK_TRANSFER
+  user            User                 @relation(fields: [userId], references: [id])
+  status          OrderStatus          @default(PENDING)
+  paymentStatus   PaymentStatus        @default(UNPAID)
+  paymentMethod   String               @default("COD") // COD, VNPAY, MOMO, BANK_TRANSFER
+  subtotal        Float                @default(0)
+  shippingFee     Float                @default(0)
+  discountAmount  Float                @default(0)
+  voucherCode     String?
   totalAmount     Float
   shippingAddress String
   recipientName   String
   recipientPhone  String
   note            String?
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  cancelReason    String?
+  cancelledAt     DateTime?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
 
   items           OrderItem[]
+  statusHistory   OrderStatusHistory[]
+  transactions    PaymentTransaction[]
+  refundRequests  RefundRequest[]
+  voucherUsage    VoucherUsage?
 
   @@map("orders")
 }
 
 model OrderItem {
-  id        String   @id @default(uuid())
-  orderId   String
-  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  productId String
-  product   Product  @relation(fields: [productId], references: [ProductID])
-  quantity  Int
-  price     Float
+  id           String   @id @default(uuid())
+  orderId      String
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId    String
+  product      Product  @relation(fields: [productId], references: [ProductID])
+  productName  String   @default("")
+  productImage String?
+  unit         String?
+  quantity     Int
+  price        Float
 
   @@map("order_items")
+}
+
+model OrderStatusHistory {
+  id          String      @id @default(uuid())
+  orderId     String
+  order       Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status      OrderStatus
+  note        String?
+  changedById String?
+  changedBy   User?       @relation(fields: [changedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime    @default(now())
+
+  @@map("order_status_history")
+}
+
+model Voucher {
+  id                String            @id @default(uuid())
+  code              String            @unique
+  description       String?
+  discountType      DiscountType
+  discountValue     Float
+  maxDiscountAmount Float?
+  minOrderAmount    Float             @default(0)
+  usageLimit        Int?
+  usedCount         Int               @default(0)
+  maxUsagePerUser   Int               @default(1)
+  targetType        VoucherTargetType @default(ALL)
+  targetUserIds     String[]          @default([])
+  targetCategoryIds String[]          @default([])
+  targetProductIds  String[]          @default([])
+  startDate         DateTime          @default(now())
+  endDate           DateTime?
+  isActive          Boolean           @default(true)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  usages            VoucherUsage[]
+
+  @@map("vouchers")
+}
+
+model VoucherUsage {
+  id             String   @id @default(uuid())
+  voucherId      String
+  voucher        Voucher  @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orderId        String   @unique
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  discountAmount Float
+  usedAt         DateTime @default(now())
+
+  @@map("voucher_usages")
 }
 
 model Cart {
@@ -202,4 +309,68 @@ model InventoryLog {
   createdAt   DateTime            @default(now())
 
   @@map("inventory_logs")
+}
+
+model PaymentTransaction {
+  id              String            @id @default(uuid())
+  orderId         String
+  order           Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  userId          String
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  paymentMethod   String            // COD, BANK_TRANSFER, VNPAY
+  transactionRef  String            @unique // vnp_TxnRef or internal ref
+  gatewayTransId  String?           // vnp_TransactionNo or bank transaction code
+  amount          Float
+  status          TransactionStatus @default(PENDING)
+  responseCode    String?           // e.g. '00' for VNPay success
+  responseMessage String?
+  paymentUrl      String?           @db.Text
+  rawCallbackData Json?
+  paidAt          DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@map("payment_transactions")
+}
+
+model RefundRequest {
+  id              String       @id @default(uuid())
+  orderId         String
+  order           Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  userId          String
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount          Float
+  reason          String
+  bankName        String?
+  bankAccountNo   String?
+  bankAccountName String?
+  status          RefundStatus @default(PENDING)
+  adminNote       String?
+  processedById   String?
+  processedBy     User?        @relation("RefundProcessor", fields: [processedById], references: [id], onDelete: SetNull)
+  processedAt     DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@map("refund_requests")
+}
+
+model Review {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product   @relation(fields: [productId], references: [ProductID], onDelete: Cascade)
+  orderId     String?
+  rating      Int       // 1 - 5 stars
+  comment     String?   @db.Text
+  images      String[]  @default([])
+  isApproved  Boolean   @default(true)
+  adminReply  String?   @db.Text
+  repliedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([userId, productId])
+  @@map("reviews")
 }

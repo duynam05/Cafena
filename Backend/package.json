@@ -25,7 +25,11 @@
     "test:product": "nest build && tsx test/verify-product.ts",
     "test:category": "nest build && tsx test/verify-category.ts",
     "test:cart": "nest build && tsx test/verify-cart.ts",
-    "test:all": "nest build && tsx test/verify-auth.ts && tsx test/verify-user.ts && tsx test/verify-product.ts && tsx test/verify-category.ts && tsx test/verify-cart.ts"
+    "test:order": "nest build && tsx test/verify-order.ts",
+    "test:payment": "nest build && tsx test/verify-payment.ts",
+    "test:promotion": "nest build && tsx test/verify-promotion.ts",
+    "test:review": "nest build && tsx test/verify-review.ts",
+    "test:all": "nest build && tsx test/verify-auth.ts && tsx test/verify-user.ts && tsx test/verify-product.ts && tsx test/verify-category.ts && tsx test/verify-cart.ts && tsx test/verify-order.ts && tsx test/verify-payment.ts && tsx test/verify-promotion.ts && tsx test/verify-review.ts"
   },
   "dependencies": {
     "@nestjs/axios": "^4.0.0",

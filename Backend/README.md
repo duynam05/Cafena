@@ -211,7 +211,110 @@ npm run test:cart
 
 ---
 
-## 🚀 7. Hướng Dẫn Khởi Chạy
+## 📦 7. Chức Năng 6: Order – Quản Lý Đơn Hàng
+
+Mô hình **Order**, **OrderItem** (lưu Snapshot sản phẩm bất biến), **OrderStatusHistory** (lưu vết chuyển đổi trạng thái) và **Voucher** (mã giảm giá trong PostgreSQL).
+
+| STT | Yêu cầu nghiệp vụ | Trạng thái | Endpoint RESTful API | Ghi chú |
+| :---: | :--- | :---: | :--- | :--- |
+| **1** | Tạo đơn hàng từ giỏ hàng | ✅ Hoàn thành | `POST /api/v1/orders/checkout` | Thực thi trong `$transaction`: tạo đơn, trừ kho, cộng lượt voucher, xóa giỏ |
+| **2** | Sinh mã đơn hàng tự động | ✅ Hoàn thành | `ORD-YYYYMMDD-XXXX` | Sinh mã duy nhất theo ngày đặt hàng |
+| **3** | Kiểm tra thông tin người nhận | ✅ Hoàn thành | Trong Checkout | Kiểm tra tên, định dạng SĐT Việt Nam hợp lệ |
+| **4** | Kiểm tra địa chỉ giao hàng | ✅ Hoàn thành | Hỗ trợ `addressId` / text | Tự động lấy từ sổ địa chỉ hoặc nhập trực tiếp |
+| **5** | Kiểm tra tồn kho | ✅ Hoàn thành | Trong Checkout | Chặn đặt hàng nếu ngừng bán hoặc số lượng kho không đủ |
+| **6** | Tính tiền sản phẩm (`subtotal`) | ✅ Hoàn thành | `POST /api/v1/orders/preview` & Checkout | Cộng dồn số lượng x đơn giá từng món |
+| **7** | Tính phí vận chuyển (`shippingFee`) | ✅ Hoàn thành | Tự động tính | **Miễn phí (0đ) nếu đơn >= 299.000đ**, dưới 299k phí **30.000đ** |
+| **8** | Áp dụng mã giảm giá (`voucherCode`) | ✅ Hoàn thành | `GET /api/v1/orders/vouchers`<br>`POST /api/v1/orders/preview` | Kiểm tra hạn dùng, giá tối thiểu, số lượt (`CAFENA20`, `FREESHIP`, `CAFENA50K`) |
+| **9** | Tính tổng tiền thanh toán | ✅ Hoàn thành | `totalAmount` | `subtotal + shippingFee - discountAmount` |
+| **10** | Lưu Snapshot sản phẩm khi đặt | ✅ Hoàn thành | Bảng `order_items` | Lưu bất biến `productName`, `productImage`, `unit`, `price` tại thời điểm mua |
+| **11** | Lưu lịch sử thay đổi trạng thái | ✅ Hoàn thành | Bảng `order_status_history` | Tự động ghi nhận người đổi, thời gian, trạng thái, ghi chú |
+| **12** | Danh sách đơn hàng của khách | ✅ Hoàn thành | `GET /api/v1/orders/my-orders` | Hỗ trợ phân trang (`page`, `limit`), tìm kiếm, lọc theo trạng thái |
+| **13** | Xem chi tiết đơn hàng | ✅ Hoàn thành | `GET /api/v1/orders/my-orders/:idOrNumber` | Tìm linh hoạt bằng UUID hoặc Mã đơn (`ORD-...`), bảo vệ quyền sở hữu |
+| **14** | Theo dõi trạng thái đơn hàng | ✅ Hoàn thành | `GET /api/v1/orders/my-orders/:idOrNumber/tracking` | Trả về Timeline lịch sử chuyển trạng thái đầy đủ |
+| **15** | Hủy đơn hàng theo điều kiện | ✅ Hoàn thành | `POST /api/v1/orders/my-orders/:idOrNumber/cancel` | Khách chỉ được hủy khi ở `PENDING` hoặc `CONFIRMED`; chặn khi đã `SHIPPING` |
+| **16** | Cập nhật tồn kho theo quy trình | ✅ Hoàn thành | Tự động + `PATCH /api/v1/orders/admin/:id/status` | **Trừ kho khi đặt** (`ORDER_DEDUCT`), **Hoàn kho khi hủy** (`ORDER_RESTORE`) |
+
+```bash
+# Lệnh chạy kiểm thử tự động toàn bộ chức năng Order:
+npm run test:order
+
+# Lệnh chạy kiểm thử tự động toàn bộ chức năng Payment:
+npm run test:payment
+
+# Chạy kiểm thử toàn bộ tất cả 7 chức năng cùng lúc:
+npm run test:all
+```
+
+---
+
+## 💳 8. Chức Năng 7: Payment – Thanh Toán & Hoàn Tiền
+
+Mô hình **PaymentTransaction** (lịch sử giao dịch chi tiết, mã tham chiếu, phản hồi từ cổng) và **RefundRequest** (quy trình hoàn tiền 2 bước). Tích hợp chuẩn VNPay v2.1.0 (HMAC-SHA512) và VietQR.
+
+| STT | Yêu cầu nghiệp vụ | Trạng thái | Endpoint RESTful API | Ghi chú |
+| :---: | :--- | :---: | :--- | :--- |
+| **1** | Danh sách phương thức thanh toán | ✅ Hoàn thành | `GET /api/v1/payments/methods` | Trả về `COD`, `BANK_TRANSFER`, `VNPAY` |
+| **2** | Hỗ trợ COD | ✅ Hoàn thành | `POST /api/v1/payments/create` | Ghi nhận giao dịch thanh toán tiền mặt khi nhận hàng |
+| **3** | Hỗ trợ Chuyển khoản & VietQR | ✅ Hoàn thành | `POST /api/v1/payments/create` | Tự động sinh link ảnh **VietQR** kèm số tiền & nội dung mã đơn |
+| **4** | Tạo yêu cầu thanh toán online | ✅ Hoàn thành | `POST /api/v1/payments/create` | Khởi tạo giao dịch và chuyển hướng sang cổng VNPay |
+| **5** | Tích hợp VNPay chuẩn HMAC-SHA512 | ✅ Hoàn thành | Chuẩn VNPay v2.1.0 | Đóng gói tham số, sắp xếp, encode và ký chữ ký `vnp_SecureHash` |
+| **6** | Tiếp nhận Callback từ cổng | ✅ Hoàn thành | `GET /api/v1/payments/vnpay/callback`<br>`POST /api/v1/payments/vnpay/ipn`<br>`POST /api/v1/payments/vnpay/simulate-callback` | Hứng Return URL, IPN Webhook và có Simulator test trên Localhost |
+| **7** | Xác minh chữ ký giao dịch | ✅ Hoàn thành | `VnpayUtil.verifySignature()` | Chặn và báo lỗi 400 ngay lập tức nếu chữ ký bị giả mạo |
+| **8** | Cập nhật trạng thái thanh toán | ✅ Hoàn thành | Tự động & Admin Confirm | Chuyển đơn hàng sang `PAID` khi giao dịch thành công (`00`) |
+| **9** | Lưu lịch sử giao dịch | ✅ Hoàn thành | `GET /api/v1/payments/my-transactions`<br>`GET /api/v1/payments/admin/transactions` | Bảng `payment_transactions` lưu vết mọi lần thử thanh toán |
+| **10** | Xử lý thanh toán thất bại | ✅ Hoàn thành | Giao dịch `FAILED` | Lưu lý do lỗi từ cổng, chuyển đơn sang `FAILED` và cho phép thử lại |
+| **11** | Quản lý yêu cầu hoàn tiền | ✅ Hoàn thành | `POST /api/v1/payments/refunds`<br>`PATCH /api/v1/payments/admin/refunds/:id` | Khách gửi yêu cầu (`REFUND_PENDING`), Admin duyệt (`COMPLETED` ➔ `REFUNDED`) |
+
+---
+
+## 🎟️ 9. Chức Năng 8: Promotion – Khuyến Mãi & Mã Giảm Giá
+
+Mô hình **Voucher** (đa đối tượng: `ALL`, `NEW_CUSTOMER`, `SPECIFIC_USERS`, `SPECIFIC_CATEGORIES`, `SPECIFIC_PRODUCTS`) và **VoucherUsage** (lịch sử sử dụng chi tiết theo đơn hàng & khách hàng).
+
+| STT | Yêu cầu nghiệp vụ | Trạng thái | Endpoint RESTful API | Ghi chú |
+| :---: | :--- | :---: | :--- | :--- |
+| **1** | Danh sách mã đang hoạt động | ✅ Hoàn thành | `GET /api/v1/promotions/active`<br>`GET /api/v1/promotions/eligible` | Tự động tính lượt còn lại và điều kiện riêng cho từng khách |
+| **2** | Kiểm tra mã giảm giá | ✅ Hoàn thành | `POST /api/v1/promotions/validate` | Kiểm tra mã tồn tại và cờ `isActive` |
+| **3** | Kiểm tra thời gian áp dụng | ✅ Hoàn thành | Trong Validate & Checkout | Xác thực `startDate <= now <= endDate` |
+| **4** | Kiểm tra giá trị đơn tối thiểu | ✅ Hoàn thành | Trong Validate & Checkout | Chặn nếu `subtotal < minOrderAmount` |
+| **5** | Kiểm tra giới hạn lượt dùng | ✅ Hoàn thành | Hệ thống & Cá nhân | Kiểm tra cả `usageLimit` toàn hệ thống và `maxUsagePerUser` |
+| **6** | Kiểm tra đối tượng áp dụng | ✅ Hoàn thành | `targetType` | `ALL`, `NEW_CUSTOMER`, `SPECIFIC_USERS`, `SPECIFIC_CATEGORIES`, `SPECIFIC_PRODUCTS` |
+| **7** | Tính số tiền giảm | ✅ Hoàn thành | `PERCENTAGE`, `FIXED_AMOUNT`, `FREE_SHIPPING` | Tính chính xác trên tổng đơn hoặc chỉ phần sản phẩm thuộc danh mục/sản phẩm chỉ định |
+| **8** | Áp dụng mã vào đơn hàng | ✅ Hoàn thành | `POST /api/v1/orders/checkout`<br>`POST /api/v1/promotions/apply-to-order` | Áp dụng ngay khi tạo đơn hoặc áp dụng bổ sung vào đơn đang chờ `PENDING` |
+| **9** | Lưu lịch sử sử dụng mã | ✅ Hoàn thành | Bảng `voucher_usages`<br>`GET /api/v1/promotions/my-usages`<br>`GET /api/v1/promotions/admin/:id/usages` | Lưu vết khách hàng, đơn hàng và số tiền đã giảm |
+| **10** | Quản trị CRUD Khuyến mãi | ✅ Hoàn thành | `/api/v1/promotions/admin/**` | Tạo, sửa, bật/tắt trạng thái, chặn xóa an toàn mã đã được sử dụng |
+
+```bash
+# Lệnh chạy kiểm thử tự động toàn bộ chức năng Promotion:
+npm run test:promotion
+
+# Lệnh chạy kiểm thử tự động toàn bộ chức năng Review:
+npm run test:review
+
+# Chạy kiểm thử toàn bộ tất cả 9 chức năng cùng lúc:
+npm run test:all
+```
+
+---
+
+## ⭐ 10. Chức Năng 9: Review – Đánh Giá Sản Phẩm
+
+Mô hình **Review** (`reviews`) liên kết chặt chẽ với `User`, `Product` và đơn hàng đã giao thành công (`OrderStatus.COMPLETED`), đồng thời đồng bộ tự động `averageRating` và `reviewCount` trên bảng `products`.
+
+| STT | Yêu cầu nghiệp vụ | Trạng thái | Endpoint RESTful API | Ghi chú |
+| :---: | :--- | :---: | :--- | :--- |
+| **1** | Gửi đánh giá sản phẩm | ✅ Hoàn thành | `POST /api/v1/reviews` | Hỗ trợ đính kèm hình ảnh đánh giá |
+| **2** | Chấm điểm từ 1–5 sao | ✅ Hoàn thành | Validation DTO `@Min(1) @Max(5)` | Chặn ngay (400 Bad Request) nếu điểm không phải số nguyên 1–5 |
+| **3** | Viết nhận xét | ✅ Hoàn thành | Trường `comment` & Sửa/Xóa | Hỗ trợ khách hàng chỉnh sửa lại nhận xét của mình (`PATCH /reviews/:id`) |
+| **4** | Kiểm tra đã mua sản phẩm chưa | ✅ Hoàn thành | `GET /api/v1/reviews/eligibility/:idOrSlug` | Bắt buộc có ít nhất 1 đơn hàng **`COMPLETED`** chứa sản phẩm mới cho phép gửi (403 Forbidden nếu chưa mua) |
+| **5** | Lấy danh sách đánh giá | ✅ Hoàn thành | `GET /api/v1/reviews/product/:idOrSlug` | Hỗ trợ phân trang, lọc theo số sao (`1-5`), lọc có hình ảnh, sắp xếp (`newest`, `highest`, `lowest`) |
+| **6** | Tính điểm đánh giá trung bình | ✅ Hoàn thành | Tự động trong `$transaction` | Tính chính xác `averageRating` (làm tròn 1 số thập phân) và phân bố sao (`5★` -> `1★`) |
+| **7** | Kiểm tra đánh giá trùng lặp | ✅ Hoàn thành | `@@unique([userId, productId])` | Mỗi tài khoản chỉ gửi 1 đánh giá / 1 sản phẩm (trả về `409 Conflict` nếu gửi lần 2) |
+| **8** | Phản hồi & Kiểm duyệt (Admin/Staff) | ✅ Hoàn thành | `PATCH /api/v1/reviews/admin/:id/reply`<br>`PATCH /api/v1/reviews/admin/:id/status` | Hỗ trợ cửa hàng trả lời đánh giá và ẩn/hiện đánh giá vi phạm |
+
+---
+
+## 🚀 11. Hướng Dẫn Khởi Chạy
 
 ```bash
 cd Backend
@@ -221,11 +324,12 @@ docker compose up -d
 
 # 2. Đồng bộ CSDL và khởi tạo dữ liệu mẫu
 npx prisma db push
+npx tsx prisma/seed.ts
 npm run build
 
 # 3. Chạy server ở chế độ Development
 npm run start:dev
 ```
 
-* **Swagger API Documentation**: `http://localhost:3000/api/docs`
-* **API Base URL**: `http://localhost:3000/api/v1`
+* **Swagger API Documentation**: `http://localhost:4000/api/docs`
+* **API Base URL**: `http://localhost:4000/api/v1`

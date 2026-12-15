@@ -1,0 +1,3 @@
+# React + Vite
+
+npm install https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz

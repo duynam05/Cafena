@@ -75,6 +75,10 @@ export class ProductRepository {
     });
   }
 
+  async hasOrderHistory(productId: string): Promise<boolean> {
+    return Boolean(await this.prisma.orderItem.findFirst({ where: { productId }, select: { id: true } }));
+  }
+
   async delete(ProductID: string): Promise<Product> {
     return this.prisma.product.delete({
       where: { ProductID },

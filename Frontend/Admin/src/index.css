@@ -1,0 +1,299 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* CÀI ĐẶT CHUNG */
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: #f8fafc;
+  color: #172331;
+  font-family: "Segoe UI", Inter, Arial, sans-serif;
+  font-size: 14px;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  text-decoration: none;
+}
+
+/* THANH CUỘN */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #059669;
+}
+
+/* =================================
+   CHẾ ĐỘ TỐI - DARK MODE
+================================= */
+
+html.dark {
+  color-scheme: dark;
+}
+
+/* NỀN CHUNG */
+html.dark body {
+  background-color: #172235;
+  color: #e2e8f0;
+}
+
+/* KHU VỰC NỘI DUNG */
+.admin-light {
+  color-scheme: light;
+}
+
+/* CÁC KHUNG NỘI DUNG */
+html.dark .bg-white:where(:not(.admin-light, .admin-light *)) {
+  background-color: #29384d !important;
+}
+
+html.dark .bg-slate-50:where(:not(.admin-light, .admin-light *)) {
+  background-color: #223148 !important;
+}
+
+html.dark .bg-slate-100:where(:not(.admin-light, .admin-light *)) {
+  background-color: #34465f !important;
+}
+
+/* MÀU CHỮ */
+html.dark .text-slate-900:where(:not(.admin-light, .admin-light *)),
+html.dark .text-slate-800:where(:not(.admin-light, .admin-light *)) {
+  color: #f1f5f9 !important;
+}
+
+html.dark .text-slate-700:where(:not(.admin-light, .admin-light *)) {
+  color: #e2e8f0 !important;
+}
+
+html.dark .text-slate-600:where(:not(.admin-light, .admin-light *)) {
+  color: #cbd5e1 !important;
+}
+
+html.dark .text-slate-500:where(:not(.admin-light, .admin-light *)),
+html.dark .text-slate-400:where(:not(.admin-light, .admin-light *)) {
+  color: #aebed0 !important;
+}
+
+/* ĐƯỜNG VIỀN */
+html.dark .border-slate-100:where(:not(.admin-light, .admin-light *)) {
+  border-color: #34465f !important;
+}
+
+html.dark .border-slate-200:where(:not(.admin-light, .admin-light *)) {
+  border-color: #40516a !important;
+}
+
+html.dark .border-slate-300:where(:not(.admin-light, .admin-light *)) {
+  border-color: #52647c !important;
+}
+
+/* ĐƯỜNG PHÂN CÁCH */
+html.dark .divide-slate-100:where(:not(.admin-light, .admin-light *)) > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-slate-200:where(:not(.admin-light, .admin-light *)) > :not([hidden]) ~ :not([hidden]) {
+  border-color: #40516a !important;
+}
+
+/* Phủ một lớp màu trong suốt để giữ màu nền và trạng thái đang chọn. */
+:where(.admin-hover, [data-admin-action]):hover:not(:disabled) {
+  background-image: linear-gradient(rgb(16 185 129 / 0.11), rgb(16 185 129 / 0.11));
+}
+
+[data-admin-action] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0.4rem;
+  border-radius: 0.5rem;
+  vertical-align: middle;
+}
+
+summary[data-admin-action] {
+  list-style: none;
+}
+
+summary[data-admin-action]::-webkit-details-marker {
+  display: none;
+}
+
+[data-admin-action]:focus-visible,
+[data-admin-action]:focus-within {
+  outline: 2px solid #059669;
+  outline-offset: 2px;
+}
+
+[data-admin-action]:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Ô NHẬP LIỆU */
+html.dark input:where(:not(.admin-light, .admin-light *)),
+html.dark select:where(:not(.admin-light, .admin-light *)),
+html.dark textarea:where(:not(.admin-light, .admin-light *)) {
+  color: #f1f5f9;
+  background-color: #223148;
+  border-color: #52647c;
+}
+
+html.dark input:where(:not(.admin-light, .admin-light *))::placeholder,
+html.dark textarea:where(:not(.admin-light, .admin-light *))::placeholder {
+  color: #aebed0;
+}
+
+/* TRẠNG THÁI MÀU XANH */
+html.dark .bg-emerald-50:where(:not(.admin-light, .admin-light *)) {
+  background-color: #24483f !important;
+}
+
+html.dark .bg-emerald-50\/60:where(:not(.admin-light, .admin-light *)) {
+  background-color: rgb(36 72 63 / 0.6) !important;
+}
+
+html.dark .text-emerald-700:where(:not(.admin-light, .admin-light *)) {
+  color: #86efac !important;
+}
+
+html.dark .text-emerald-600:where(:not(.admin-light, .admin-light *)) {
+  color: #6ee7b7 !important;
+}
+
+/* TRẠNG THÁI CẢNH BÁO */
+html.dark .bg-red-50:where(:not(.admin-light, .admin-light *)) {
+  background-color: #49303b !important;
+}
+
+html.dark .bg-red-100:where(:not(.admin-light, .admin-light *)) {
+  background-color: #603544 !important;
+}
+
+html.dark .text-red-700:where(:not(.admin-light, .admin-light *)),
+html.dark .text-red-600:where(:not(.admin-light, .admin-light *)) {
+  color: #fca5a5 !important;
+}
+
+/* TRẠNG THÁI VÀNG */
+html.dark .bg-amber-50:where(:not(.admin-light, .admin-light *)) {
+  background-color: #4b402b !important;
+}
+
+html.dark .bg-amber-100:where(:not(.admin-light, .admin-light *)) {
+  background-color: #5c4b2d !important;
+}
+
+html.dark .text-amber-700:where(:not(.admin-light, .admin-light *)) {
+  color: #fcd34d !important;
+}
+
+/* THANH CUỘN */
+html.dark ::-webkit-scrollbar-track {
+  background: #223148;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: #52647c;
+  border-radius: 10px;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #059669;
+}
+
+/* CHUYỂN MÀU MƯỢT */
+body,
+header,
+main,
+aside,
+section,
+input,
+select,
+textarea {
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease;
+}
+
+/* =================================
+   DANH MỤC SẢN PHẨM - LIGHT MODE
+================================= */
+
+.category-node-selected {
+  background-color: #d1fae5;
+  border-color: #059669;
+  color: #065f46;
+}
+
+.category-node-selected .category-node-icon {
+  color: #047857 !important;
+}
+
+.category-node-selected .category-node-count {
+  background-color: #a7f3d0;
+  color: #065f46;
+}
+
+/* =================================
+   DANH MỤC SẢN PHẨM - DARK MODE
+================================= */
+
+html.dark .category-node-selected:where(:not(.admin-light, .admin-light *)) {
+  background-color: #17634f !important;
+  border-color: #34d399 !important;
+  color: #f0fdf4 !important;
+}
+
+html.dark .category-node-selected:where(:not(.admin-light, .admin-light *)) .category-node-icon {
+  color: #a7f3d0 !important;
+}
+
+html.dark .category-node-selected:where(:not(.admin-light, .admin-light *)) .category-node-count {
+  background-color: #285f50 !important;
+  color: #ecfdf5 !important;
+}
+
+/* Giữ màu riêng cho nút Xóa */
+html.dark .category-node-selected:where(:not(.admin-light, .admin-light *)) button.text-red-600 {
+  color: #fca5a5 !important;
+}
+
+/* Màu nút thao tác trên danh mục được chọn */
+html.dark .category-node-selected:where(:not(.admin-light, .admin-light *)) button:not(.text-red-600) {
+  color: #ecfdf5;
+}

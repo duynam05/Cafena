@@ -72,7 +72,7 @@ export class CreateProductDto {
   @Type(() => Number)
   @IsNumber()
   @Min(0, { message: 'Số lượng không được âm' })
-  Quantity: number = 0;
+  Quantity?: number;
 
   @ApiPropertyOptional({
     description: 'Đơn vị tính (gói, hộp, túi, kg, chiếc, bộ...)',
@@ -81,7 +81,7 @@ export class CreateProductDto {
   })
   @IsOptional()
   @IsString()
-  Unit: string = 'gói';
+  Unit?: string;
 
   @ApiProperty({
     description: 'Đơn giá bán (VNĐ)',
@@ -107,7 +107,7 @@ export class CreateProductDto {
   })
   @IsOptional()
   @IsBoolean()
-  isActive?: boolean = true;
+  isActive?: boolean;
 
   @ApiPropertyOptional({
     description: 'Độ rang (Light, Medium, Medium-Dark, Dark)',
@@ -139,7 +139,7 @@ export class CreateProductDto {
   })
   @IsOptional()
   @IsBoolean()
-  isFeatured?: boolean = false;
+  isFeatured?: boolean;
 
   @ApiPropertyOptional({
     description: 'ID danh mục sản phẩm',
@@ -225,6 +225,10 @@ export class QueryProductDto extends PaginationDto {
   @Transform(({ value }) => value === 'true' || value === true || value === 1 || value === '1')
   @IsBoolean()
   isFeatured?: boolean;
+
+  @IsOptional()
+  @IsEnum(['active', 'inactive'])
+  status?: 'active' | 'inactive';
 
   @ApiPropertyOptional({
     description:

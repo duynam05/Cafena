@@ -48,7 +48,7 @@ export class CreatePromotionDto {
   @Type(() => Number)
   @IsNumber()
   @Min(0)
-  minOrderAmount?: number = 0;
+  minOrderAmount?: number;
 
   @ApiPropertyOptional({ example: 500, description: 'Tổng số lượt sử dụng tối đa toàn hệ thống (bỏ trống = không giới hạn)' })
   @IsOptional()
@@ -62,7 +62,7 @@ export class CreatePromotionDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  maxUsagePerUser?: number = 1;
+  maxUsagePerUser?: number;
 
   @ApiPropertyOptional({
     enum: VoucherTargetType,
@@ -71,7 +71,7 @@ export class CreatePromotionDto {
   })
   @IsOptional()
   @IsEnum(VoucherTargetType)
-  targetType?: VoucherTargetType = VoucherTargetType.ALL;
+  targetType?: VoucherTargetType;
 
   @ApiPropertyOptional({ type: [String], description: 'Danh sách ID người dùng được áp dụng (khi targetType = SPECIFIC_USERS)' })
   @IsOptional()
@@ -104,7 +104,7 @@ export class CreatePromotionDto {
   @ApiPropertyOptional({ example: true, default: true, description: 'Trạng thái kích hoạt mã' })
   @IsOptional()
   @IsBoolean()
-  isActive?: boolean = true;
+  isActive?: boolean;
 }
 
 export class UpdatePromotionDto extends PartialType(CreatePromotionDto) {}

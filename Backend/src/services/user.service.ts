@@ -443,6 +443,7 @@ export class UserService {
 
   async adminUpdate(id: string, dto: UpdateUserAdminDto) {
     await this.findOne(id);
-    return this.userRepo.update(id, dto);
+    await this.userRepo.update(id, dto);
+    return this.findOne(id);
   }
 }

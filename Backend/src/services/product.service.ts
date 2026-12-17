@@ -107,6 +107,7 @@ export class ProductService {
     const skip = (page - 1) * limit;
 
     const where: Prisma.ProductWhereInput = {};
+    if (query.status) where.isActive = query.status === 'active';
 
     // 1. Tìm kiếm đa trường: Tên, Mô tả, Mã sản phẩm (ProductID), Loại sản phẩm
     if (query.search && query.search.trim()) {
@@ -325,7 +326,8 @@ export class ProductService {
       flavorNotes: dto.flavorNotes,
       origin: dto.origin,
       isFeatured: dto.isFeatured,
-      category: dto.categoryId ? { connect: { id: dto.categoryId } } : undefined,
+      category: dto.categoryId === undefined ? undefined : dto.categoryId
+        ? { connect: { id: dto.categoryId } } : { disconnect: true },
     });
   }
 
@@ -337,6 +339,9 @@ export class ProductService {
     if (!existing) {
       throw new NotFoundException(`Không tìm thấy sản phẩm ${id} để xóa`);
     }
+    if (await this.productRepo.hasOrderHistory(id)) {
+      return this.productRepo.update(id, { isActive: false });
+    }
     return this.productRepo.delete(id);
   }
 
@@ -344,12 +349,18 @@ export class ProductService {
    * Xóa hàng loạt sản phẩm
    */
   async batchDelete(dto: BatchDeleteDto) {
-    const count = await this.productRepo.deleteMany(dto.ids);
-    return {
-      message: `Đã xóa thành công ${count} sản phẩm khỏi hệ thống`,
-      deletedCount: count,
-      deletedIds: dto.ids,
-    };
+    const results: { id: string; status: string; error?: string }[] = [];
+    for (const id of new Set(dto.ids)) {
+      try {
+        const product = await this.remove(id);
+        const existing = await this.productRepo.findById(product.ProductID);
+        results.push({ id, status: existing ? 'inactive' : 'deleted' });
+      } catch (error) {
+        results.push({ id, status: 'failed', error: error instanceof Error ? error.message : String(error) });
+      }
+    }
+    const deletedIds = results.filter((item) => item.status === 'deleted').map((item) => item.id);
+    return { deletedCount: deletedIds.length, deletedIds, results };
   }
 
   /**
